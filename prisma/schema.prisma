@@ -44,6 +44,7 @@ model Patient {
   medicalRecords MedicalRecord[]
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
+  labReports LabReport[]
 }
 
 model Professional {
@@ -61,6 +62,7 @@ model Professional {
   medicalRecords    MedicalRecord[]
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
+  labReports LabReport[]
 }
 
 model MedicalRecord {
@@ -192,4 +194,26 @@ model Partner {
   percentage Float
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+}
+
+model LabReport {
+  id                       String        @id @default(uuid())
+  patientId                String
+  patient                  Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  professionalId           String?
+  professional             Professional? @relation(fields: [professionalId], references: [id], onDelete: SetNull)
+  professionalName         String
+  professionalSpecialty    String
+  professionalRegistration String?
+  panel                    String
+  title                    String
+  material                 String?
+  method                   String?
+  collectedAt              DateTime?
+  notes                    String?
+  items                    Json
+  pdf                      Bytes
+  labResultId              String?
+  releasedAt               DateTime      @default(now())
+  createdAt                DateTime      @default(now())
 }
