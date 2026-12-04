@@ -1,3 +1,4 @@
+import { MORE_PANELS } from './labCatalogExtra2'
 import type { LabPanel, LabParam, RefRange } from './labCatalog'
 
 // ---------------------------------------------------------------------------
@@ -39,7 +40,7 @@ const PHASES_E2 =
 const PHASES_P4 =
   'Folicular: 0,2 a 1,5 | Lúteo: 1,7 a 27,0 | Pós-menopausa: inferior a 0,7'
 
-export const EXTRA_PANELS: LabPanel[] = [
+const EXTRA_PANELS_BASE: LabPanel[] = [
   {
     id: 'COAGULACAO',
     name: 'Coagulograma',
@@ -142,3 +143,5 @@ export const EXTRA_PANELS: LabPanel[] = [
     ],
   },
 ]
+
+export const EXTRA_PANELS: LabPanel[] = [...EXTRA_PANELS_BASE, ...MORE_PANELS]

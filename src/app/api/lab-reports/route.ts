@@ -98,7 +98,7 @@ export async function POST(request: Request) {
     }
 
     // Cada seção é um exame (hemograma, bioquímica...). Todas entram no mesmo PDF.
-    const rawSections: unknown[] = Array.isArray(body.sections) ? body.sections.slice(0, 8) : []
+    const rawSections: unknown[] = Array.isArray(body.sections) ? body.sections.slice(0, 12) : []
     const byPanel = new Map<
       string,
       { material: string | null; method: string | null; items: ReturnType<typeof cleanItem>[] }

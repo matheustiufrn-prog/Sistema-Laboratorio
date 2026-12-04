@@ -297,7 +297,7 @@ export default function AdminDashboardPage() {
     { label: 'Exames (laboratório)', value: s?.examsRevenue, note: `${s?.labOrders ?? 0} OS concluídas` },
     { label: 'Consultas médicas', value: s?.consultationsRevenue, note: `${s?.consultations ?? 0} consulta(s)` },
     { label: 'Home Care', value: s?.homeCareRevenue, note: `${s?.homeCareOrders ?? 0} OS concluídas` },
-    { label: '✍Receitas lançadas', value: s?.manualRevenue, note: `${revenues.length} lançamento(s)` },
+    { label: 'Receitas lançadas', value: s?.manualRevenue, note: `${revenues.length} lançamento(s)` },
   ]
 
   const baseResult =
@@ -498,7 +498,7 @@ export default function AdminDashboardPage() {
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <div className={cardClass}>
-          <h2 className="text-lg font-bold text-neutral-800">✍Lançar receita do mês</h2>
+          <h2 className="text-lg font-bold text-neutral-800">Lançar receita do mês</h2>
           <p className="text-xs text-neutral-500">
             Use para receitas que não estão nas OS do sistema. O valor conta no mês de referência escolhido.
           </p>

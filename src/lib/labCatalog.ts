@@ -25,7 +25,7 @@ export interface LabGroup {
 }
 
 export interface LabPanel {
-  id: 'HEMOGRAMA' | 'BIOQUIMICA' | 'URINA' | 'FEZES' | 'COAGULACAO' | 'HORMONAL'
+  id: 'HEMOGRAMA' | 'BIOQUIMICA' | 'URINA' | 'FEZES' | 'COAGULACAO' | 'HORMONAL' | 'BHCG' | 'SOROLOGIA' | 'TIPAGEM'
   name: string
   short: string
   material: string

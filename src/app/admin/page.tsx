@@ -63,7 +63,7 @@ type Tab = 'geral' | 'lancamentos' | 'rateio' | 'relatorio' | 'homecare'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'geral', label: 'Visão geral' },
-  { id: 'lancamentos', label: '✍Lançamentos' },
+  { id: 'lancamentos', label: 'Lançamentos' },
   { id: 'rateio', label: 'Rateio' },
   { id: 'relatorio', label: 'Relatório mensal' },
   { id: 'homecare', label: 'Home Care' },
@@ -833,7 +833,7 @@ export default function FinanceiroPage() {
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className={cardClass}>
-              <h2 className="text-lg font-bold text-neutral-800">✍Lançar receita do mês</h2>
+              <h2 className="text-lg font-bold text-neutral-800">Lançar receita do mês</h2>
               <p className="text-xs text-neutral-500">
                 Use para receitas que não estão nas OS do sistema. O valor conta no mês de referência escolhido.
               </p>
