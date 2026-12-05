@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 interface Sum {
   services: number
@@ -29,6 +30,7 @@ interface Report {
   label: string
   generatedAt: string
   summary: Sum
+  previous: { key: string; label: string; revenueTotal: number; expensesTotal: number; result: number; services: number } | null
   orders: {
     id: string
     date: string
@@ -64,11 +66,17 @@ const brl = (v: number) =>
   Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Fortaleza' })
 const fmtDateTime = (iso: string) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Fortaleza' })
-
-const th = 'p-2 text-xs font-bold uppercase tracking-wide'
+const pct = (v: number) => `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
 
 const num = (n: number) => Number(n || 0).toFixed(2).replace('.', ',')
 const csvCell = (c: string | number) => `"${String(c).replace(/"/g, '""')}"`
+
+function delta(current: number, previous: number | undefined, label: string | undefined) {
+  if (previous === undefined || label === undefined || previous === 0) return ''
+  const change = ((current - previous) / Math.abs(previous)) * 100
+  const arrow = change >= 0 ? '▲' : '▼'
+  return `${arrow} ${Math.abs(change).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% vs ${label}`
+}
 
 function buildCsv(r: Report) {
   const s = r.summary
@@ -149,10 +157,433 @@ function buildCsv(r: Report) {
   return '\uFEFF' + rows.map((row) => row.map(csvCell).join(';')).join('\r\n')
 }
 
+const CSS = `
+.lr-doc{background:#fff;color:#111827;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:12px;line-height:1.45;padding:30px 34px;border-radius:12px;box-shadow:0 8px 30px rgba(15,23,42,.18);max-width:1000px;margin:0 auto}
+.lr-doc *{box-sizing:border-box}
+.lr-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:3px solid #0f766e;padding-bottom:12px;margin-bottom:18px}
+.lr-brand{display:flex;align-items:center;gap:10px}
+.lr-mark{width:38px;height:38px;border-radius:9px;background:#0f766e;color:#fff;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center}
+.lr-name{font-size:18px;font-weight:800;letter-spacing:.04em;line-height:1.1}
+.lr-sub{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#0f766e;font-weight:700}
+.lr-title{text-align:right}
+.lr-title .k{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#6b7280;font-weight:700}
+.lr-title .p{font-size:20px;font-weight:800;line-height:1.15}
+.lr-title .g{font-size:10px;color:#6b7280}
+.lr-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.lr-kpi{border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px}
+.lr-kpi .l{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#6b7280;font-weight:700}
+.lr-kpi .v{font-size:18px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.lr-kpi .d{font-size:10px;color:#6b7280;min-height:14px}
+.lr-pos{color:#047857}.lr-neg{color:#b91c1c}
+.lr-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:18px}
+.lr-sec{margin-bottom:18px}
+.lr-doc h2{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:#0f766e;margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid #d1d5db;font-weight:800}
+.lr-doc h2 span{color:#6b7280;font-weight:600;letter-spacing:.02em;text-transform:none}
+.lr-t{width:100%;border-collapse:collapse;font-size:11px}
+.lr-t th{text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;border-bottom:1px solid #9ca3af;padding:4px 6px;font-weight:700}
+.lr-t td{padding:4px 6px;border-bottom:1px solid #eef0f2;vertical-align:top}
+.lr-t .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lr-t .m{color:#6b7280;font-size:10px}
+.lr-t tfoot td{font-weight:800;border-top:1px solid #9ca3af;border-bottom:0;padding-top:6px}
+.lr-t .hl td{background:#ecfdf5;font-weight:700}
+.lr-empty{color:#6b7280;font-style:italic;font-size:11px;margin:4px 0}
+.lr-note{font-size:9px;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:8px;margin-top:14px}
+#lr-print-root{display:none}
+@media print{
+  @page{size:A4 portrait;margin:12mm 12mm 14mm;@bottom-center{content:"LABORATE · Relatório financeiro · página " counter(page) " de " counter(pages);font-size:8px;color:#6b7280}}
+  html,body{background:#fff!important}
+  body>*:not(#lr-print-root){display:none!important}
+  #lr-print-root{display:block!important}
+  #lr-print-root .lr-doc{box-shadow:none;border-radius:0;padding:0;max-width:none}
+  #lr-print-root,#lr-print-root *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .lr-head,.lr-kpis,.lr-cols{break-inside:avoid}
+  .lr-doc h2{break-after:avoid}
+  .lr-t tr{break-inside:avoid}
+  .lr-t thead{display:table-header-group}
+  .lr-t tfoot{display:table-row-group}
+  .lr-newpage{break-before:page}
+}
+@media (max-width:760px){
+  .lr-kpis{grid-template-columns:repeat(2,1fr)}
+  .lr-cols{grid-template-columns:1fr}
+  .lr-head{flex-direction:column;align-items:flex-start}
+  .lr-title{text-align:left}
+}
+`
+
+function sum(list: number[]) {
+  return list.reduce((acc, n) => acc + n, 0)
+}
+
+function ReportDocument({ r }: { r: Report }) {
+  const s = r.summary
+  const prev = r.previous
+  const margin = s.revenueTotal > 0 ? (s.result / s.revenueTotal) * 100 : 0
+
+  const origins: [string, string, number][] = [
+    ['Exames (laboratório)', `${s.labOrders} OS`, s.examsRevenue],
+    ['Consultas médicas', `${s.consultations} consulta(s)`, s.consultationsRevenue],
+    ['Home Care – exames', `${s.homeCareOrders} OS`, s.homeCareExamsRevenue],
+    ['Home Care – taxas de coleta', '', s.collectionFees],
+    ['Home Care – deslocamento', '', s.travelFees],
+    ['Receitas lançadas', `${r.manualRevenues.length} lançamento(s)`, s.manualRevenue],
+  ]
+
+  const expenseRows: [string, number][] = [
+    ...r.expensesByCategory.map((c) => [c.category, c.amount] as [string, number]),
+    ['Reembolsos Home Care (pendentes)', s.reimbursementsPending],
+    ['Reembolsos Home Care (pagos)', s.reimbursementsPaid],
+  ].filter(([, v]) => Number(v) > 0) as [string, number][]
+
+  const kpis: { l: string; v: string; d: string; cls?: string }[] = [
+    { l: 'Faturamento bruto', v: brl(s.revenueTotal), d: delta(s.revenueTotal, prev?.revenueTotal, prev?.label) },
+    { l: 'Despesas totais', v: brl(s.expensesTotal), d: delta(s.expensesTotal, prev?.expensesTotal, prev?.label) },
+    {
+      l: 'Resultado líquido',
+      v: brl(s.result),
+      d: delta(s.result, prev?.result, prev?.label),
+      cls: s.result >= 0 ? 'lr-pos' : 'lr-neg',
+    },
+    { l: 'Margem líquida', v: pct(margin), d: s.revenueTotal > 0 ? 'resultado ÷ faturamento' : '' },
+    { l: 'Atendimentos (OS)', v: String(s.services), d: delta(s.services, prev?.services, prev?.label) },
+    { l: 'Ticket médio', v: brl(s.averageTicket), d: 'faturamento ÷ atendimentos' },
+  ]
+
+  return (
+    <div className="lr-doc">
+      <div className="lr-head">
+        <div className="lr-brand">
+          <div className="lr-mark">L</div>
+          <div>
+            <div className="lr-name">LABORATE</div>
+            <div className="lr-sub">Gestão Médica e Laboratorial</div>
+          </div>
+        </div>
+        <div className="lr-title">
+          <div className="k">Relatório financeiro mensal</div>
+          <div className="p">{r.label}</div>
+          <div className="g">Gerado em {fmtDateTime(r.generatedAt)}</div>
+        </div>
+      </div>
+
+      <div className="lr-kpis">
+        {kpis.map((k) => (
+          <div key={k.l} className="lr-kpi">
+            <div className="l">{k.l}</div>
+            <div className={`v ${k.cls || ''}`}>{k.v}</div>
+            <div className="d">{k.d}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="lr-cols">
+        <div>
+          <h2>Receita por origem</h2>
+          <table className="lr-t">
+            <tbody>
+              {origins.map(([name, note, value]) => (
+                <tr key={name}>
+                  <td>
+                    {name}
+                    {note && <div className="m">{note}</div>}
+                  </td>
+                  <td className="r m">{s.revenueTotal > 0 ? pct((value / s.revenueTotal) * 100) : ''}</td>
+                  <td className="r">{brl(value)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={2}>Total</td>
+                <td className="r lr-pos">{brl(s.revenueTotal)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div>
+          <h2>Despesas</h2>
+          {expenseRows.length === 0 ? (
+            <p className="lr-empty">Nenhuma despesa neste mês.</p>
+          ) : (
+            <table className="lr-t">
+              <tbody>
+                {expenseRows.map(([name, value]) => (
+                  <tr key={name}>
+                    <td>{name}</td>
+                    <td className="r m">{s.expensesTotal > 0 ? pct((value / s.expensesTotal) * 100) : ''}</td>
+                    <td className="r">{brl(value)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colSpan={2}>Total</td>
+                  <td className="r lr-neg">{brl(s.expensesTotal)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          )}
+        </div>
+      </div>
+
+      {r.partners.length > 0 && (
+        <div className="lr-sec">
+          <h2>Rateio do resultado entre os sócios</h2>
+          <table className="lr-t">
+            <thead>
+              <tr>
+                <th>Sócio</th>
+                <th className="r">Participação</th>
+                <th className="r">{r.label}</th>
+                <th className="r">Acumulado {r.year.year}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.partners.map((p) => (
+                <tr key={p.id}>
+                  <td>{p.name}</td>
+                  <td className="r">{pct(p.percentage)}</td>
+                  <td className={`r ${p.monthAmount >= 0 ? '' : 'lr-neg'}`}>{brl(p.monthAmount)}</td>
+                  <td className={`r ${p.yearAmount >= 0 ? '' : 'lr-neg'}`}>{brl(p.yearAmount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="lr-sec">
+        <h2>
+          Ordens de serviço concluídas <span>({r.orders.length})</span>
+        </h2>
+        {r.orders.length === 0 ? (
+          <p className="lr-empty">Nenhuma OS concluída neste mês.</p>
+        ) : (
+          <table className="lr-t">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Paciente</th>
+                <th>Itens</th>
+                <th className="r">Exames</th>
+                <th className="r">Consulta</th>
+                <th className="r">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.orders.map((o) => (
+                <tr key={o.id}>
+                  <td className="r" style={{ textAlign: 'left' }}>{fmtDate(o.date)}</td>
+                  <td>{o.patient}</td>
+                  <td className="m">{o.description}</td>
+                  <td className="r">{brl(o.examsTotal)}</td>
+                  <td className="r">{o.consultationFee > 0 ? brl(o.consultationFee) : '-'}</td>
+                  <td className="r">{brl(o.total)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={3}>Total</td>
+                <td className="r">{brl(sum(r.orders.map((o) => o.examsTotal)))}</td>
+                <td className="r">{brl(sum(r.orders.map((o) => o.consultationFee)))}</td>
+                <td className="r">{brl(sum(r.orders.map((o) => o.total)))}</td>
+              </tr>
+            </tfoot>
+          </table>
+        )}
+      </div>
+
+      <div className="lr-sec">
+        <h2>
+          Home Care concluídos <span>({r.homeCare.length})</span>
+        </h2>
+        {r.homeCare.length === 0 ? (
+          <p className="lr-empty">Nenhum Home Care concluído neste mês.</p>
+        ) : (
+          <table className="lr-t">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Paciente e local</th>
+                <th>Exames</th>
+                <th className="r">Coleta</th>
+                <th className="r">Desloc.</th>
+                <th className="r">Reemb.</th>
+                <th className="r">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.homeCare.map((h) => (
+                <tr key={h.id}>
+                  <td className="r" style={{ textAlign: 'left' }}>{fmtDate(h.date)}</td>
+                  <td>
+                    {h.patient}
+                    <div className="m">
+                      {h.place} · coleta por {h.lab}
+                    </div>
+                  </td>
+                  <td className="m">
+                    {h.exams} ({brl(h.examsTotal)})
+                  </td>
+                  <td className="r">{brl(h.collectionFee)}</td>
+                  <td className="r">{brl(h.travelFee)}</td>
+                  <td className="r">{brl(h.reimbursementsPending + h.reimbursementsPaid)}</td>
+                  <td className="r">{brl(h.total)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={3}>Total</td>
+                <td className="r">{brl(sum(r.homeCare.map((h) => h.collectionFee)))}</td>
+                <td className="r">{brl(sum(r.homeCare.map((h) => h.travelFee)))}</td>
+                <td className="r">
+                  {brl(sum(r.homeCare.map((h) => h.reimbursementsPending + h.reimbursementsPaid)))}
+                </td>
+                <td className="r">{brl(sum(r.homeCare.map((h) => h.total)))}</td>
+              </tr>
+            </tfoot>
+          </table>
+        )}
+      </div>
+
+      <div className="lr-sec">
+        <h2>
+          Receitas lançadas <span>({r.manualRevenues.length})</span>
+        </h2>
+        {r.manualRevenues.length === 0 ? (
+          <p className="lr-empty">Nenhuma receita lançada para este mês.</p>
+        ) : (
+          <table className="lr-t">
+            <thead>
+              <tr>
+                <th>Descrição</th>
+                <th className="r">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.manualRevenues.map((m) => (
+                <tr key={m.id}>
+                  <td>{m.description}</td>
+                  <td className="r">{brl(m.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>Total</td>
+                <td className="r">{brl(sum(r.manualRevenues.map((m) => m.amount)))}</td>
+              </tr>
+            </tfoot>
+          </table>
+        )}
+      </div>
+
+      <div className="lr-sec">
+        <h2>
+          Despesas lançadas <span>({r.expenses.length})</span>
+        </h2>
+        {r.expenses.length === 0 ? (
+          <p className="lr-empty">Nenhuma despesa lançada neste mês.</p>
+        ) : (
+          <table className="lr-t">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Descrição</th>
+                <th>Categoria</th>
+                <th className="r">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.expenses.map((e) => (
+                <tr key={e.id}>
+                  <td className="r" style={{ textAlign: 'left' }}>{fmtDate(e.date)}</td>
+                  <td>{e.description}</td>
+                  <td className="m">{e.category}</td>
+                  <td className="r">{brl(e.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={3}>Total</td>
+                <td className="r">{brl(sum(r.expenses.map((e) => e.amount)))}</td>
+              </tr>
+            </tfoot>
+          </table>
+        )}
+      </div>
+
+      <div className="lr-sec lr-newpage">
+        <h2>
+          Resumo mês a mês <span>({r.year.year})</span>
+        </h2>
+        <table className="lr-t">
+          <thead>
+            <tr>
+              <th>Mês</th>
+              <th className="r">OS</th>
+              <th className="r">Exames</th>
+              <th className="r">Consultas</th>
+              <th className="r">Home Care</th>
+              <th className="r">Lançadas</th>
+              <th className="r">Receita</th>
+              <th className="r">Despesas</th>
+              <th className="r">Resultado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {r.year.rows.map((m) => (
+              <tr key={m.key} className={m.key === r.month ? 'hl' : ''}>
+                <td>{m.name}</td>
+                <td className="r">{m.services}</td>
+                <td className="r">{brl(m.examsRevenue)}</td>
+                <td className="r">{brl(m.consultationsRevenue)}</td>
+                <td className="r">{brl(m.homeCareRevenue)}</td>
+                <td className="r">{brl(m.manualRevenue)}</td>
+                <td className="r">{brl(m.revenueTotal)}</td>
+                <td className="r">{brl(m.expensesTotal)}</td>
+                <td className={`r ${m.result >= 0 ? '' : 'lr-neg'}`}>{brl(m.result)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>Total {r.year.year}</td>
+              <td className="r">{r.year.totals.services}</td>
+              <td className="r">{brl(r.year.totals.examsRevenue)}</td>
+              <td className="r">{brl(r.year.totals.consultationsRevenue)}</td>
+              <td className="r">{brl(r.year.totals.homeCareRevenue)}</td>
+              <td className="r">{brl(r.year.totals.manualRevenue)}</td>
+              <td className="r">{brl(r.year.totals.revenueTotal)}</td>
+              <td className="r">{brl(r.year.totals.expensesTotal)}</td>
+              <td className={`r ${r.year.totals.result >= 0 ? 'lr-pos' : 'lr-neg'}`}>{brl(r.year.totals.result)}</td>
+            </tr>
+          </tfoot>
+        </table>
+        <p className="lr-note">
+          Considera apenas OS concluídas, agrupadas pela data do atendimento (ou da coleta, no Home Care), no horário de
+          Brasília. As despesas incluem os reembolsos do Home Care. Receitas lançadas entram no mês de referência
+          escolhido.
+        </p>
+      </div>
+    </div>
+  )
+}
+
 export default function MonthlyReport({ month }: { month: string }) {
   const [report, setReport] = useState<Report | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [detail, setDetail] = useState('')
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -160,16 +591,19 @@ export default function MonthlyReport({ month }: { month: string }) {
     const load = async () => {
       setLoading(true)
       setError('')
+      setDetail('')
       try {
         const res = await fetch(`/api/reports/monthly?month=${month}`)
         const data = await res.json().catch(() => ({}))
         if (cancelled) return
         if (!res.ok) {
           setError(data.error || 'Não foi possível gerar o relatório.')
+          setDetail(data.detail || '')
           return
         }
         setReport({
           ...data,
+          previous: data.previous ?? null,
           manualRevenues: data.manualRevenues ?? [],
           partners: data.partners ?? [],
           expensesByCategory: data.expensesByCategory ?? [],
@@ -200,20 +634,22 @@ export default function MonthlyReport({ month }: { month: string }) {
     URL.revokeObjectURL(url)
   }
 
-  const s = report?.summary
+  const handlePrint = () => {
+    if (!report) return
+    const previousTitle = document.title
+    document.title = `LABORATE - Relatório financeiro - ${report.label}`
+    const restore = () => {
+      document.title = previousTitle
+    }
+    window.addEventListener('afterprint', restore, { once: true })
+    window.print()
+  }
 
   return (
     <div className="space-y-4">
-      <style>{`
-        @media print {
-          @page { size: A4 landscape; margin: 10mm; }
-          body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          tr { break-inside: avoid; }
-          thead { display: table-header-group; }
-        }
-      `}</style>
+      <style>{CSS}</style>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-neutral-600">
           Relatório de <strong>{report?.label || month}</strong>. Troque o mês no topo da página.
         </p>
@@ -228,7 +664,7 @@ export default function MonthlyReport({ month }: { month: string }) {
           </button>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={handlePrint}
             disabled={!report}
             className="rounded-lg bg-green-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-green-700 disabled:opacity-50"
           >
@@ -238,330 +674,28 @@ export default function MonthlyReport({ month }: { month: string }) {
       </div>
 
       {error && (
-        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-          {error}
-        </p>
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+          <p>{error}</p>
+          {detail && <p className="mt-1 break-words text-xs font-normal">Motivo: {detail}</p>}
+        </div>
       )}
 
       {loading && !report && <p className="text-sm text-neutral-500">Gerando relatório...</p>}
 
-      {report && s && (
-        <div className={`space-y-6 rounded-2xl bg-white p-6 print:space-y-4 print:rounded-none print:p-0 ${loading ? 'opacity-60' : ''}`}>
-          <div className="flex items-start justify-between border-b-4 border-green-600 pb-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-green-600 text-2xl font-extrabold text-white">
-                L
-              </div>
-              <div>
-                <p className="text-2xl font-extrabold tracking-wide text-neutral-900">LABORATE</p>
-                <p className="text-[11px] font-semibold uppercase tracking-widest text-green-700">
-                  Gestão Médica e Laboratorial
-                </p>
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="text-xs font-bold uppercase tracking-widest text-neutral-500">
-                Relatório financeiro mensal
-              </p>
-              <p className="text-xl font-extrabold text-neutral-900">{report.label}</p>
-              <p className="text-xs text-neutral-500">Gerado em {fmtDateTime(report.generatedAt)}</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {[
-              { label: 'Faturamento bruto', value: brl(s.revenueTotal), color: 'text-green-700' },
-              { label: 'Despesas totais', value: brl(s.expensesTotal), color: 'text-red-600' },
-              {
-                label: 'Resultado líquido',
-                value: brl(s.result),
-                color: s.result >= 0 ? 'text-green-800' : 'text-red-700',
-              },
-              { label: 'Atendimentos (OS)', value: String(s.services), color: 'text-neutral-800' },
-            ].map((c) => (
-              <div key={c.label} className="rounded-xl border border-neutral-200 bg-white p-4">
-                <p className="text-[11px] font-bold uppercase text-neutral-500">{c.label}</p>
-                <p className={`mt-1 text-xl font-extrabold ${c.color}`}>{c.value}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-neutral-200 bg-white p-4">
-              <h3 className="mb-2 text-sm font-bold text-neutral-800">Receita por origem</h3>
-              <table className="w-full text-sm">
-                <tbody>
-                  {[
-                    ['Exames (laboratório)', s.examsRevenue, `${s.labOrders} OS`],
-                    ['Consultas médicas', s.consultationsRevenue, `${s.consultations} consulta(s)`],
-                    ['Home Care – exames', s.homeCareExamsRevenue, `${s.homeCareOrders} OS`],
-                    ['Home Care – taxas de coleta', s.collectionFees, ''],
-                    ['Home Care – deslocamento', s.travelFees, ''],
-                    ['Receitas lançadas', s.manualRevenue, `${report.manualRevenues.length} lançamento(s)`],
-                  ].map(([name, value, note]) => (
-                    <tr key={String(name)} className="border-b">
-                      <td className="p-2 text-neutral-800">{name}</td>
-                      <td className="p-2 text-xs text-neutral-500">{note}</td>
-                      <td className="p-2 text-right font-semibold text-green-700">{brl(Number(value))}</td>
-                    </tr>
-                  ))}
-                  <tr>
-                    <td className="p-2 font-bold text-neutral-900" colSpan={2}>
-                      Total
-                    </td>
-                    <td className="p-2 text-right font-extrabold text-green-700">{brl(s.revenueTotal)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div className="rounded-xl border border-neutral-200 bg-white p-4">
-              <h3 className="mb-2 text-sm font-bold text-neutral-800">Despesas</h3>
-              <table className="w-full text-sm">
-                <tbody>
-                  {report.expensesByCategory.map((c) => (
-                    <tr key={c.category} className="border-b">
-                      <td className="p-2 text-neutral-800">{c.category}</td>
-                      <td className="p-2 text-right font-semibold text-red-600">{brl(c.amount)}</td>
-                    </tr>
-                  ))}
-                  <tr className="border-b">
-                    <td className="p-2 text-neutral-800">Reembolsos Home Care (pendentes)</td>
-                    <td className="p-2 text-right font-semibold text-red-600">{brl(s.reimbursementsPending)}</td>
-                  </tr>
-                  <tr className="border-b">
-                    <td className="p-2 text-neutral-800">Reembolsos Home Care (pagos)</td>
-                    <td className="p-2 text-right font-semibold text-red-600">{brl(s.reimbursementsPaid)}</td>
-                  </tr>
-                  <tr>
-                    <td className="p-2 font-bold text-neutral-900">Total</td>
-                    <td className="p-2 text-right font-extrabold text-red-600">{brl(s.expensesTotal)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-neutral-200 bg-white p-4 print:break-inside-avoid">
-            <h3 className="mb-2 text-sm font-bold text-neutral-800">Rateio do resultado entre sócios</h3>
-            {report.partners.length === 0 ? (
-              <p className="text-xs text-neutral-400">Nenhum sócio cadastrado. Cadastre na aba Rateio.</p>
-            ) : (
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b bg-green-50 text-green-900">
-                    <th className={th}>Sócio</th>
-                    <th className={`${th} text-right`}>%</th>
-                    <th className={`${th} text-right`}>{report.label}</th>
-                    <th className={`${th} text-right`}>Acumulado {report.year.year}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.partners.map((p) => (
-                    <tr key={p.id} className="border-b">
-                      <td className="p-2 font-semibold text-black">{p.name}</td>
-                      <td className="p-2 text-right">{p.percentage}%</td>
-                      <td className={`p-2 text-right font-bold ${p.monthAmount >= 0 ? 'text-green-700' : 'text-red-700'}`}>
-                        {brl(p.monthAmount)}
-                      </td>
-                      <td className={`p-2 text-right font-bold ${p.yearAmount >= 0 ? 'text-green-700' : 'text-red-700'}`}>
-                        {brl(p.yearAmount)}
-                      </td>
-                    </tr>
-                  ))}
-                  <tr className="bg-neutral-100 font-extrabold">
-                    <td className="p-2 text-black">Resultado líquido</td>
-                    <td className="p-2" />
-                    <td className="p-2 text-right">{brl(s.result)}</td>
-                    <td className="p-2 text-right">{brl(report.year.totals.result)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          <div className="rounded-xl border border-neutral-200 bg-white p-4">
-            <h3 className="mb-2 text-sm font-bold text-neutral-800">Ordens de serviço concluídas no mês</h3>
-            {report.orders.length === 0 ? (
-              <p className="text-xs text-neutral-400">Nenhuma OS concluída neste mês.</p>
-            ) : (
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b bg-green-50 text-green-900">
-                    <th className={th}>Data</th>
-                    <th className={th}>Paciente</th>
-                    <th className={th}>Itens</th>
-                    <th className={`${th} text-right`}>Exames</th>
-                    <th className={`${th} text-right`}>Consulta</th>
-                    <th className={`${th} text-right`}>Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.orders.map((o) => (
-                    <tr key={o.id} className="border-b">
-                      <td className="p-2 text-neutral-600">{fmtDate(o.date)}</td>
-                      <td className="p-2 font-semibold text-black">{o.patient}</td>
-                      <td className="p-2 text-xs text-neutral-600">{o.description}</td>
-                      <td className="p-2 text-right">{brl(o.examsTotal)}</td>
-                      <td className="p-2 text-right">{brl(o.consultationFee)}</td>
-                      <td className="p-2 text-right font-bold text-green-700">{brl(o.total)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          <div className="rounded-xl border border-neutral-200 bg-white p-4">
-            <h3 className="mb-2 text-sm font-bold text-neutral-800">Home Care concluídos no mês</h3>
-            {report.homeCare.length === 0 ? (
-              <p className="text-xs text-neutral-400">Nenhuma OS de Home Care concluída neste mês.</p>
-            ) : (
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b bg-green-50 text-green-900">
-                    <th className={th}>Data</th>
-                    <th className={th}>Paciente</th>
-                    <th className={th}>Local</th>
-                    <th className={th}>Laboratório</th>
-                    <th className={th}>Exames</th>
-                    <th className={`${th} text-right`}>Coleta</th>
-                    <th className={`${th} text-right`}>Desloc.</th>
-                    <th className={`${th} text-right`}>Reemb.</th>
-                    <th className={`${th} text-right`}>Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.homeCare.map((h) => (
-                    <tr key={h.id} className="border-b">
-                      <td className="p-2 text-neutral-600">{fmtDate(h.date)}</td>
-                      <td className="p-2 font-semibold text-black">{h.patient}</td>
-                      <td className="p-2 text-xs text-neutral-600">{h.place}</td>
-                      <td className="p-2 text-xs text-neutral-600">{h.lab}</td>
-                      <td className="p-2 text-xs text-neutral-600">
-                        {h.exams} ({brl(h.examsTotal)})
-                      </td>
-                      <td className="p-2 text-right">{brl(h.collectionFee)}</td>
-                      <td className="p-2 text-right">{brl(h.travelFee)}</td>
-                      <td className="p-2 text-right text-red-600">
-                        {brl(h.reimbursementsPending + h.reimbursementsPaid)}
-                      </td>
-                      <td className="p-2 text-right font-bold text-green-700">{brl(h.total)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          <div className="rounded-xl border border-neutral-200 bg-white p-4">
-            <h3 className="mb-2 text-sm font-bold text-neutral-800">Receitas lançadas no mês</h3>
-            {report.manualRevenues.length === 0 ? (
-              <p className="text-xs text-neutral-400">Nenhuma receita lançada neste mês.</p>
-            ) : (
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b bg-green-50 text-green-900">
-                    <th className={th}>Descrição</th>
-                    <th className={`${th} text-right`}>Valor</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.manualRevenues.map((m) => (
-                    <tr key={m.id} className="border-b">
-                      <td className="p-2 font-semibold text-black">{m.description}</td>
-                      <td className="p-2 text-right font-bold text-green-700">{brl(m.amount)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          <div className="rounded-xl border border-neutral-200 bg-white p-4">
-            <h3 className="mb-2 text-sm font-bold text-neutral-800">Despesas lançadas no mês</h3>
-            {report.expenses.length === 0 ? (
-              <p className="text-xs text-neutral-400">Nenhuma despesa lançada neste mês.</p>
-            ) : (
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b bg-green-50 text-green-900">
-                    <th className={th}>Data</th>
-                    <th className={th}>Descrição</th>
-                    <th className={th}>Categoria</th>
-                    <th className={`${th} text-right`}>Valor</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.expenses.map((e) => (
-                    <tr key={e.id} className="border-b">
-                      <td className="p-2 text-neutral-600">{fmtDate(e.date)}</td>
-                      <td className="p-2 font-semibold text-black">{e.description}</td>
-                      <td className="p-2 text-neutral-600">{e.category}</td>
-                      <td className="p-2 text-right font-bold text-red-600">{brl(e.amount)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          <div className="rounded-xl border border-neutral-200 bg-white p-4 print:break-before-page">
-            <h3 className="mb-2 text-sm font-bold text-neutral-800">Resumo mês a mês — {report.year.year}</h3>
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b bg-green-50 text-green-900">
-                  <th className={th}>Mês</th>
-                  <th className={`${th} text-right`}>OS</th>
-                  <th className={`${th} text-right`}>Exames</th>
-                  <th className={`${th} text-right`}>Consultas</th>
-                  <th className={`${th} text-right`}>Home Care</th>
-                  <th className={`${th} text-right`}>Lançadas</th>
-                  <th className={`${th} text-right`}>Receita</th>
-                  <th className={`${th} text-right`}>Despesas</th>
-                  <th className={`${th} text-right`}>Resultado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.year.rows.map((r) => (
-                  <tr
-                    key={r.key}
-                    className={`border-b ${r.key === report.month ? 'bg-green-50 font-semibold' : ''}`}
-                  >
-                    <td className="p-2 text-black">{r.name}</td>
-                    <td className="p-2 text-right">{r.services}</td>
-                    <td className="p-2 text-right">{brl(r.examsRevenue)}</td>
-                    <td className="p-2 text-right">{brl(r.consultationsRevenue)}</td>
-                    <td className="p-2 text-right">{brl(r.homeCareRevenue)}</td>
-                    <td className="p-2 text-right">{brl(r.manualRevenue)}</td>
-                    <td className="p-2 text-right text-green-700">{brl(r.revenueTotal)}</td>
-                    <td className="p-2 text-right text-red-600">{brl(r.expensesTotal)}</td>
-                    <td className={`p-2 text-right font-bold ${r.result >= 0 ? 'text-green-800' : 'text-red-700'}`}>
-                      {brl(r.result)}
-                    </td>
-                  </tr>
-                ))}
-                <tr className="bg-neutral-100 font-extrabold">
-                  <td className="p-2 text-black">Total {report.year.year}</td>
-                  <td className="p-2 text-right">{report.year.totals.services}</td>
-                  <td className="p-2 text-right">{brl(report.year.totals.examsRevenue)}</td>
-                  <td className="p-2 text-right">{brl(report.year.totals.consultationsRevenue)}</td>
-                  <td className="p-2 text-right">{brl(report.year.totals.homeCareRevenue)}</td>
-                  <td className="p-2 text-right">{brl(report.year.totals.manualRevenue)}</td>
-                  <td className="p-2 text-right text-green-700">{brl(report.year.totals.revenueTotal)}</td>
-                  <td className="p-2 text-right text-red-600">{brl(report.year.totals.expensesTotal)}</td>
-                  <td className="p-2 text-right text-green-800">{brl(report.year.totals.result)}</td>
-                </tr>
-              </tbody>
-            </table>
-            <p className="mt-3 text-[11px] text-neutral-500">
-              Considera apenas OS concluídas, agrupadas pela data do atendimento (horário de Brasília), mais as receitas
-              lançadas no mês de referência. Despesas incluem reembolsos do Home Care. O rateio divide o resultado
-              líquido conforme a porcentagem de cada sócio.
-            </p>
-          </div>
+      {report && (
+        <div className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}>
+          <ReportDocument r={report} />
         </div>
       )}
+
+      {mounted &&
+        report &&
+        createPortal(
+          <div id="lr-print-root">
+            <ReportDocument r={report} />
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

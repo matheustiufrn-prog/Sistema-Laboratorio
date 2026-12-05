@@ -15,8 +15,13 @@ import {
   shareOut,
   summarize,
   totalsOf,
-  yearRange,
+  type FinanceData,
 } from '@/lib/finance'
+
+function previousMonthKey(key: string) {
+  const [y, m] = key.split('-').map(Number)
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
+}
 
 export async function GET(request: Request) {
   try {
@@ -28,17 +33,43 @@ export async function GET(request: Request) {
     }
 
     const year = Number(month.slice(0, 4))
+    const yearPrefix = `${year}-`
 
-    const [data, partners] = await Promise.all([
-      loadFinanceData(yearRange(year)),
-      prisma.partner.findMany({ orderBy: { createdAt: 'asc' } }),
-    ])
-    const byMonth = groupByMonth(data)
+    // Mesma leitura que o painel financeiro usa; o filtro por mês/ano é feito aqui.
+    const data = await loadFinanceData()
 
-    const summary = summarize(byMonth.get(month) ?? emptyTotals())
-    const yearTotals = summarize(totalsOf(data))
+    // Sócios: se essa leitura falhar, o relatório sai sem o rateio em vez de falhar inteiro.
+    let partners: { id: string; name: string; percentage: number }[] = []
+    try {
+      partners = await prisma.partner.findMany({ orderBy: { createdAt: 'asc' } })
+    } catch (partnerError) {
+      console.error('RELATÓRIO MENSAL: não consegui ler os sócios:', partnerError)
+    }
 
-    const orders = data.orders
+    const byMonthAll = groupByMonth(data)
+
+    const yearData: FinanceData = {
+      orders: data.orders.filter((o) => monthKeyOf(orderDate(o)).startsWith(yearPrefix)),
+      homeCare: data.homeCare.filter((h) => monthKeyOf(homeCareDate(h)).startsWith(yearPrefix)),
+      expenses: data.expenses.filter((e) => monthKeyOf(e.date).startsWith(yearPrefix)),
+      manualRevenues: data.manualRevenues.filter((r) => r.month.startsWith(yearPrefix)),
+    }
+
+    const summary = summarize(byMonthAll.get(month) ?? emptyTotals())
+    const yearTotals = summarize(totalsOf(yearData))
+
+    const prevKey = previousMonthKey(month)
+    const prevSummary = summarize(byMonthAll.get(prevKey) ?? emptyTotals())
+    const previous = {
+      key: prevKey,
+      label: monthLabel(prevKey),
+      revenueTotal: prevSummary.revenueTotal,
+      expensesTotal: prevSummary.expensesTotal,
+      result: prevSummary.result,
+      services: prevSummary.services,
+    }
+
+    const orders = yearData.orders
       .filter((o) => monthKeyOf(orderDate(o)) === month)
       .sort((a, b) => orderDate(a).getTime() - orderDate(b).getTime())
       .map((o) => {
@@ -55,7 +86,7 @@ export async function GET(request: Request) {
         }
       })
 
-    const homeCare = data.homeCare
+    const homeCare = yearData.homeCare
       .filter((h) => monthKeyOf(homeCareDate(h)) === month)
       .sort((a, b) => homeCareDate(a).getTime() - homeCareDate(b).getTime())
       .map((h) => ({
@@ -77,7 +108,7 @@ export async function GET(request: Request) {
         total: round(h.totalPrice),
       }))
 
-    const expenses = data.expenses
+    const expenses = yearData.expenses
       .filter((e) => monthKeyOf(e.date) === month)
       .map((e) => ({
         id: e.id,
@@ -87,7 +118,7 @@ export async function GET(request: Request) {
         amount: round(e.amount),
       }))
 
-    const manualRevenues = data.manualRevenues
+    const manualRevenues = yearData.manualRevenues
       .filter((r) => r.month === month)
       .map((r) => ({
         id: r.id,
@@ -105,7 +136,7 @@ export async function GET(request: Request) {
 
     const yearRows = MONTH_NAMES.map((name, i) => {
       const key = `${year}-${String(i + 1).padStart(2, '0')}`
-      return { key, name, ...summarize(byMonth.get(key) ?? emptyTotals()) }
+      return { key, name, ...summarize(byMonthAll.get(key) ?? emptyTotals()) }
     })
 
     const monthShares = shareOut(partners, summary.result)
@@ -116,6 +147,7 @@ export async function GET(request: Request) {
       label: monthLabel(month),
       generatedAt: new Date().toISOString(),
       summary,
+      previous,
       orders,
       homeCare,
       expenses,
@@ -132,6 +164,10 @@ export async function GET(request: Request) {
     })
   } catch (error) {
     console.error('ERRO AO GERAR RELATÓRIO MENSAL:', error)
-    return NextResponse.json({ error: 'Erro ao gerar o relatório.' }, { status: 500 })
+    const detail = error instanceof Error ? error.message : String(error)
+    return NextResponse.json(
+      { error: 'Erro ao gerar o relatório.', detail: detail.slice(0, 400) },
+      { status: 500 }
+    )
   }
 }
