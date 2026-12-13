@@ -777,3 +777,428 @@ html[data-mode="dark"] .aurora .lift:hover {
 .aurora textarea:focus-visible {
   outline: none;
 }
+
+/* ===== Tema Nova (modo claro e modo escuro) ===== */
+
+html[data-mode="dark"] { color-scheme: dark; }
+
+/* ---------- Paleta e base ---------- */
+.nova {
+  --nova-bg: #f5f6fb;
+  --nova-card: #ffffff;
+  --nova-ink: #0f1222;
+  --nova-line: rgba(15, 18, 34, 0.08);
+  --nova-a: #6d5dfc;
+  --nova-b: #8b5cf6;
+  --nova-c: #d946ef;
+  --nova-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* a escala principal que as telas usam (green-*) vira índigo/violeta */
+  --color-green-50: #f3f1ff;
+  --color-green-100: #e8e5ff;
+  --color-green-200: #d3ceff;
+  --color-green-300: #b6adff;
+  --color-green-400: #968aff;
+  --color-green-500: #7a6bff;
+  --color-green-600: #6556f0;
+  --color-green-700: #5142d4;
+  --color-green-800: #2c2878;
+  --color-green-900: #211d5c;
+
+  /* neutros com um leve tom azulado */
+  --color-neutral-50: #f8f9fc;
+  --color-neutral-100: #f0f2f8;
+  --color-neutral-200: #e4e7f0;
+  --color-neutral-300: #d3d8e6;
+  --color-neutral-400: #9aa2b8;
+  --color-neutral-500: #6b7390;
+  --color-neutral-600: #4f566f;
+  --color-neutral-700: #394058;
+  --color-neutral-800: #1f2438;
+  --color-neutral-900: #0f1222;
+
+  position: relative;
+  isolation: isolate;
+  background-color: var(--nova-bg);
+  color: var(--nova-ink);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "tnum" 1, "cv11" 1;
+}
+
+/* brilho de fundo que se move devagar */
+.nova::before {
+  content: "";
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38rem 28rem at 12% 8%, rgba(109, 93, 252, 0.16), transparent 62%),
+    radial-gradient(34rem 26rem at 88% 4%, rgba(217, 70, 239, 0.1), transparent 62%),
+    radial-gradient(40rem 30rem at 70% 100%, rgba(34, 211, 238, 0.1), transparent 62%);
+  animation: nova-drift 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes nova-drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(2%, 3%, 0) scale(1.06); }
+}
+
+/* ---------- Superfícies ---------- */
+.nova .bg-white { background-color: var(--nova-card); }
+.nova .bg-neutral-50 { background-color: var(--color-neutral-50); }
+.nova .bg-neutral-100 { background-color: var(--color-neutral-100); }
+.nova .bg-green-50 { background-color: rgba(109, 93, 252, 0.08); }
+.nova .bg-green-100 { background-color: rgba(109, 93, 252, 0.14); }
+
+.nova .border-neutral-200 { border-color: var(--nova-line); }
+.nova .border-neutral-300 { border-color: rgba(15, 18, 34, 0.14); }
+.nova .border-green-200 { border-color: rgba(109, 93, 252, 0.3); }
+
+.nova .rounded-2xl { border-radius: 1.25rem; }
+.nova .rounded-xl { border-radius: 0.95rem; }
+.nova .rounded-lg { border-radius: 0.75rem; }
+
+.nova .shadow-sm,
+.nova .shadow-md,
+.nova .shadow-lg {
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 14px 34px -18px rgba(16, 24, 40, 0.18);
+}
+
+/* ---------- Faixas de título e destaques ---------- */
+.nova .bg-green-800 {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(120deg, #1b1850 0%, #372db0 55%, #7c3aed 100%);
+  box-shadow: 0 22px 50px -26px rgba(91, 70, 230, 0.7);
+}
+.nova .bg-green-800::after {
+  content: "";
+  position: absolute;
+  right: -70px;
+  top: -80px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(217, 70, 239, 0.4), transparent 70%);
+  pointer-events: none;
+}
+
+.nova .from-green-500 { --tw-gradient-from: #6d5dfc; }
+.nova .via-green-600 { --tw-gradient-via: #8b5cf6; }
+.nova .to-green-800 { --tw-gradient-to: #c026d3; }
+.nova .from-green-800 { --tw-gradient-from: #1b1850; }
+.nova .to-green-600 { --tw-gradient-to: #5b4de0; }
+.nova .to-green-700 { --tw-gradient-to: #7c3aed; }
+
+/* ---------- Botões ---------- */
+.nova .bg-green-600,
+.nova .bg-green-700 {
+  background-image: linear-gradient(135deg, var(--nova-a) 0%, var(--nova-b) 100%);
+}
+.nova button.bg-green-600,
+.nova a.bg-green-600,
+.nova button.bg-green-700,
+.nova a.bg-green-700 {
+  box-shadow: 0 8px 20px -8px rgba(109, 93, 252, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.nova button.bg-green-600:hover:not(:disabled),
+.nova a.bg-green-600:hover,
+.nova button.bg-green-700:hover:not(:disabled),
+.nova a.bg-green-700:hover {
+  filter: brightness(1.08) saturate(1.05);
+  transform: translateY(-1px);
+}
+.nova button:active:not(:disabled),
+.nova a.bg-green-600:active { transform: translateY(0) scale(0.98); }
+
+/* ---------- Campos ---------- */
+.nova input.bg-white,
+.nova select.bg-white,
+.nova textarea.bg-white { background-color: #fbfbfe; }
+.nova [class*="focus:ring-green-100"]:focus {
+  --tw-ring-color: rgba(109, 93, 252, 0.2);
+  border-color: var(--nova-a);
+}
+.nova :focus-visible { outline: 2px solid var(--nova-a); outline-offset: 2px; }
+.nova input:focus-visible,
+.nova select:focus-visible,
+.nova textarea:focus-visible { outline: none; }
+.nova ::selection { background: rgba(109, 93, 252, 0.28); }
+
+/* ---------- Tabelas ---------- */
+.nova table thead th {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.nova tbody tr:hover { background-color: rgba(109, 93, 252, 0.04); }
+
+/* ---------- Transições ---------- */
+.nova a,
+.nova button,
+.nova input,
+.nova select,
+.nova textarea,
+.nova .lift,
+.nova .nova-nav,
+.nova .nova-nav-icon,
+.nova .home-arrow,
+.nova tbody tr {
+  transition:
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    box-shadow 0.28s ease,
+    transform 0.28s var(--nova-ease),
+    filter 0.22s ease,
+    opacity 0.22s ease;
+}
+
+.nova .lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 0 0 1px rgba(109, 93, 252, 0.22), 0 24px 48px -22px rgba(91, 70, 230, 0.4);
+}
+
+.nova .nova-nav:hover { transform: translateX(3px); }
+
+/* entrada das páginas e dos cartões */
+@keyframes nova-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.995); }
+  to { opacity: 1; transform: none; }
+}
+.nova-page { animation: nova-in 0.5s var(--nova-ease) both; }
+.nova-rise { animation: nova-in 0.6s var(--nova-ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.nova .home-card { animation: nova-in 0.55s var(--nova-ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
+
+.nova-overlay { animation: nova-fade 0.25s ease both; }
+@keyframes nova-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Página inicial ---------- */
+.nova-hero {
+  background:
+    radial-gradient(28rem 18rem at 90% -10%, rgba(217, 70, 239, 0.55), transparent 62%),
+    radial-gradient(26rem 20rem at 0% 120%, rgba(34, 211, 238, 0.35), transparent 62%),
+    linear-gradient(120deg, #231a8f 0%, #5b4cf0 55%, #8b3df0 100%);
+  box-shadow: 0 30px 60px -30px rgba(91, 70, 230, 0.75);
+}
+
+.home-ico { box-shadow: 0 10px 20px -10px rgba(15, 18, 34, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.home-ico[data-tone="indigo"] { background: linear-gradient(135deg, #6d5dfc, #4f46e5); }
+.home-ico[data-tone="violet"] { background: linear-gradient(135deg, #a064fb, #7c3aed); }
+.home-ico[data-tone="sky"] { background: linear-gradient(135deg, #38bdf8, #2563eb); }
+.home-ico[data-tone="teal"] { background: linear-gradient(135deg, #2dd4bf, #0d9488); }
+.home-ico[data-tone="rose"] { background: linear-gradient(135deg, #fb7185, #e11d48); }
+.home-ico[data-tone="amber"] { background: linear-gradient(135deg, #fbbf24, #ea580c); }
+.home-ico[data-tone="emerald"] { background: linear-gradient(135deg, #34d399, #059669); }
+.home-ico[data-tone="slate"] { background: linear-gradient(135deg, #94a3b8, #475569); }
+
+.nova .home-card .home-ico { transition: transform 0.35s var(--nova-ease); }
+.nova .home-card:hover .home-ico { transform: scale(1.08) rotate(-3deg); }
+.nova .home-card:hover .home-arrow { transform: translateX(4px); }
+
+/* ---------- Login ---------- */
+.nova-login-hero {
+  background:
+    radial-gradient(30rem 22rem at 100% 0%, rgba(217, 70, 239, 0.5), transparent 62%),
+    radial-gradient(28rem 24rem at 0% 100%, rgba(34, 211, 238, 0.32), transparent 62%),
+    linear-gradient(150deg, #1f1785 0%, #4f43e6 55%, #7c3aed 100%);
+}
+.nova-login-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse at 30% 20%, #000, transparent 75%);
+  mask-image: radial-gradient(ellipse at 30% 20%, #000, transparent 75%);
+}
+
+/* ---------- Assinatura ---------- */
+.nova-signature-name {
+  background: linear-gradient(90deg, var(--nova-a), var(--nova-c));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---------- Barras de rolagem ---------- */
+.nova ::-webkit-scrollbar { width: 10px; height: 10px; }
+.nova ::-webkit-scrollbar-track { background: transparent; }
+.nova ::-webkit-scrollbar-thumb {
+  background: rgba(100, 108, 140, 0.32);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.nova ::-webkit-scrollbar-thumb:hover { background: rgba(100, 108, 140, 0.5); background-clip: padding-box; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nova::before,
+  .nova-page,
+  .nova-rise,
+  .nova .home-card,
+  .nova-overlay { animation: none; }
+  .nova * { transition-duration: 0.01ms !important; }
+}
+
+/* ===================== MODO ESCURO ===================== */
+html[data-mode="dark"] .nova {
+  --nova-bg: #080b18;
+  --nova-card: #11162b;
+  --nova-ink: #e8eaf6;
+  --nova-line: rgba(255, 255, 255, 0.08);
+
+  --color-neutral-50: rgba(255, 255, 255, 0.04);
+  --color-neutral-100: rgba(255, 255, 255, 0.07);
+  --color-neutral-200: rgba(255, 255, 255, 0.1);
+  --color-neutral-300: rgba(255, 255, 255, 0.16);
+  --color-neutral-400: #7d86a3;
+  --color-neutral-500: #9aa3bf;
+  --color-neutral-600: #b4bbd3;
+  --color-neutral-700: #ced3e6;
+  --color-neutral-800: #e4e8f5;
+  --color-neutral-900: #f5f7ff;
+
+  --color-red-50: rgba(239, 68, 68, 0.12);
+  --color-red-100: rgba(239, 68, 68, 0.2);
+  --color-red-200: rgba(239, 68, 68, 0.35);
+  --color-red-300: rgba(239, 68, 68, 0.5);
+  --color-yellow-50: rgba(234, 179, 8, 0.12);
+  --color-yellow-200: rgba(234, 179, 8, 0.35);
+  --color-blue-50: rgba(59, 130, 246, 0.14);
+  --color-blue-200: rgba(59, 130, 246, 0.35);
+  --color-blue-300: rgba(59, 130, 246, 0.5);
+  --color-amber-50: rgba(245, 158, 11, 0.12);
+  --color-amber-200: rgba(245, 158, 11, 0.35);
+  --color-amber-300: rgba(245, 158, 11, 0.5);
+}
+
+html[data-mode="dark"] .nova::before {
+  background:
+    radial-gradient(38rem 28rem at 12% 8%, rgba(109, 93, 252, 0.3), transparent 62%),
+    radial-gradient(34rem 26rem at 88% 4%, rgba(217, 70, 239, 0.18), transparent 62%),
+    radial-gradient(40rem 30rem at 70% 100%, rgba(34, 211, 238, 0.12), transparent 62%);
+}
+
+html[data-mode="dark"] .nova .bg-neutral-50 { background-color: rgba(255, 255, 255, 0.04); }
+html[data-mode="dark"] .nova .bg-neutral-100 { background-color: rgba(255, 255, 255, 0.07); }
+html[data-mode="dark"] .nova .bg-green-50 { background-color: rgba(122, 107, 255, 0.14); }
+html[data-mode="dark"] .nova .bg-green-100 { background-color: rgba(122, 107, 255, 0.22); }
+html[data-mode="dark"] .nova .border-neutral-200 { border-color: rgba(255, 255, 255, 0.08); }
+html[data-mode="dark"] .nova .border-neutral-300 { border-color: rgba(255, 255, 255, 0.15); }
+html[data-mode="dark"] .nova .border-green-200 { border-color: rgba(150, 138, 255, 0.4); }
+html[data-mode="dark"] .nova input.bg-white,
+html[data-mode="dark"] .nova select.bg-white,
+html[data-mode="dark"] .nova textarea.bg-white,
+html[data-mode="dark"] .nova button.bg-white { background-color: rgba(255, 255, 255, 0.06); }
+
+html[data-mode="dark"] .nova .shadow-sm,
+html[data-mode="dark"] .nova .shadow-md,
+html[data-mode="dark"] .nova .shadow-lg {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 40px -20px rgba(0, 0, 0, 0.85);
+}
+html[data-mode="dark"] .nova .lift:hover {
+  box-shadow: 0 0 0 1px rgba(150, 138, 255, 0.4), 0 24px 48px -22px rgba(109, 93, 252, 0.55);
+}
+html[data-mode="dark"] .nova tbody tr:hover { background-color: rgba(255, 255, 255, 0.04); }
+html[data-mode="dark"] .nova [class*="hover:bg-neutral-50"]:hover { background-color: rgba(255, 255, 255, 0.06); }
+html[data-mode="dark"] .nova [class*="hover:bg-neutral-100"]:hover { background-color: rgba(255, 255, 255, 0.1); }
+html[data-mode="dark"] .nova [class*="hover:bg-green-50"]:hover { background-color: rgba(122, 107, 255, 0.2); }
+
+html[data-mode="dark"] .nova .text-black { color: #f5f7ff; }
+html[data-mode="dark"] .nova .text-green-100 { color: #e6e3ff; }
+html[data-mode="dark"] .nova .text-green-600,
+html[data-mode="dark"] .nova .text-green-700 { color: #aba0ff; }
+html[data-mode="dark"] .nova .text-green-800,
+html[data-mode="dark"] .nova .text-green-900 { color: #d3ceff; }
+html[data-mode="dark"] .nova .text-red-600,
+html[data-mode="dark"] .nova .text-red-700,
+html[data-mode="dark"] .nova .text-red-800 { color: #f87171; }
+html[data-mode="dark"] .nova .text-yellow-700,
+html[data-mode="dark"] .nova .text-yellow-800 { color: #fde047; }
+html[data-mode="dark"] .nova .text-blue-600,
+html[data-mode="dark"] .nova .text-blue-700,
+html[data-mode="dark"] .nova .text-blue-800 { color: #93c5fd; }
+html[data-mode="dark"] .nova .text-amber-700 { color: #fcd34d; }
+html[data-mode="dark"] .nova ::placeholder { color: rgba(255, 255, 255, 0.35); }
+html[data-mode="dark"] .nova svg line[stroke="#e5e5e5"] { stroke: rgba(255, 255, 255, 0.1); }
+html[data-mode="dark"] .nova ::-webkit-scrollbar-thumb { background: rgba(150, 160, 200, 0.28); background-clip: padding-box; }
+
+/* ---------- Impressão: sempre em fundo branco e texto escuro ---------- */
+@media print {
+  .nova::before { display: none; }
+  .nova-page,
+  .nova-rise,
+  .nova .home-card { animation: none; }
+
+  html[data-mode="dark"] .nova,
+  .nova {
+    background: #fff !important;
+    color: #171717;
+
+    --color-neutral-50: #fafafa;
+    --color-neutral-100: #f5f5f5;
+    --color-neutral-200: #e5e5e5;
+    --color-neutral-300: #d4d4d4;
+    --color-neutral-400: #a3a3a3;
+    --color-neutral-500: #737373;
+    --color-neutral-600: #525252;
+    --color-neutral-700: #404040;
+    --color-neutral-800: #262626;
+    --color-neutral-900: #171717;
+    --color-red-50: #fef2f2;
+    --color-red-100: #fee2e2;
+    --color-red-200: #fecaca;
+    --color-yellow-50: #fefce8;
+    --color-yellow-200: #fef08a;
+    --color-blue-50: #eff6ff;
+    --color-blue-200: #bfdbfe;
+    --color-amber-50: #fffbeb;
+    --color-amber-200: #fde68a;
+  }
+
+  .nova .bg-white,
+  html[data-mode="dark"] .nova .bg-white { background-color: #fff !important; }
+  .nova .bg-neutral-50,
+  html[data-mode="dark"] .nova .bg-neutral-50 { background-color: #fafafa !important; }
+  .nova .bg-neutral-100,
+  html[data-mode="dark"] .nova .bg-neutral-100 { background-color: #f5f5f5 !important; }
+  .nova .bg-green-50,
+  html[data-mode="dark"] .nova .bg-green-50 { background-color: #f3f1ff !important; }
+  .nova .border-neutral-200,
+  html[data-mode="dark"] .nova .border-neutral-200 { border-color: #e5e5e5 !important; }
+  .nova .shadow-sm,
+  .nova .shadow-md,
+  .nova .shadow-lg,
+  html[data-mode="dark"] .nova .shadow-sm,
+  html[data-mode="dark"] .nova .shadow-md,
+  html[data-mode="dark"] .nova .shadow-lg { box-shadow: none !important; }
+  .nova .text-black,
+  html[data-mode="dark"] .nova .text-black { color: #000 !important; }
+  .nova .text-green-600,
+  .nova .text-green-700,
+  html[data-mode="dark"] .nova .text-green-600,
+  html[data-mode="dark"] .nova .text-green-700 { color: #5142d4 !important; }
+  .nova .text-green-800,
+  .nova .text-green-900,
+  html[data-mode="dark"] .nova .text-green-800,
+  html[data-mode="dark"] .nova .text-green-900 { color: #2c2878 !important; }
+  .nova .text-red-600,
+  .nova .text-red-700,
+  html[data-mode="dark"] .nova .text-red-600,
+  html[data-mode="dark"] .nova .text-red-700 { color: #dc2626 !important; }
+  .nova .text-yellow-700,
+  .nova .text-yellow-800,
+  html[data-mode="dark"] .nova .text-yellow-700,
+  html[data-mode="dark"] .nova .text-yellow-800 { color: #a16207 !important; }
+  .nova .text-blue-700,
+  html[data-mode="dark"] .nova .text-blue-700 { color: #1d4ed8 !important; }
+  .nova .text-amber-700,
+  html[data-mode="dark"] .nova .text-amber-700 { color: #b45309 !important; }
+}

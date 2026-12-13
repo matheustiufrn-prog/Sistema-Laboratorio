@@ -45,6 +45,7 @@ model Patient {
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   labReports LabReport[]
+  pathologyRequests PathologyRequest[]
 }
 
 model Professional {
@@ -63,6 +64,7 @@ model Professional {
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
   labReports LabReport[]
+  pathologyRequests PathologyRequest[] @relation("PathologyRequester")
 }
 
 model MedicalRecord {
@@ -216,4 +218,47 @@ model LabReport {
   labResultId              String?
   releasedAt               DateTime      @default(now())
   createdAt                DateTime      @default(now())
+}
+
+model PathologyRequest {
+  id                    String           @id @default(uuid())
+  number                Int              @unique
+  kind                  String
+  status                String           @default("SOLICITADO")
+  patientId             String
+  patient               Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  requesterId           String?
+  requester             Professional?    @relation("PathologyRequester", fields: [requesterId], references: [id], onDelete: SetNull)
+  requesterName         String
+  requesterSpecialty    String?
+  requesterRegistration String?
+  urgency               String           @default("ROTINA")
+  clinicalInfo          String?
+  hypothesis            String?
+  requestText           String?
+  details               Json
+  collectedAt           DateTime?
+  receivedAt            DateTime?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  report                PathologyReport?
+}
+
+model PathologyReport {
+  id                      String           @id @default(uuid())
+  requestId               String           @unique
+  request                 PathologyRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  pathologistId           String?
+  pathologistName         String
+  pathologistSpecialty    String?
+  pathologistRegistration String?
+  macroscopy              String?
+  microscopy              String?
+  diagnosis               String?
+  notes                   String?
+  fields                  Json
+  pdf                     Bytes
+  labResultId             String?
+  releasedAt              DateTime         @default(now())
+  createdAt               DateTime         @default(now())
 }

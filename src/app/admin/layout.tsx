@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import LogoutButton from '@/components/LogoutButton'
 import Icon, { type IconName } from '@/components/Icon'
+import Signature from '@/components/Signature'
 import { useUiMode } from '@/lib/useUiMode'
 
 type NavItem = {
@@ -24,6 +25,7 @@ const SECTIONS: NavSection[] = [
   {
     title: 'Principal',
     items: [
+      { href: '/admin/inicio', label: 'Início', icon: 'grid', roles: ['ADMIN', 'USER'] },
       { href: '/admin', label: 'Financeiro', icon: 'chart', roles: ['ADMIN'] },
       { href: '/admin/relatorios', label: 'Relatório Mensal', icon: 'calendar', roles: ['ADMIN'] },
     ],
@@ -34,6 +36,7 @@ const SECTIONS: NavSection[] = [
       { href: '/admin/pacientes', label: 'Pacientes', icon: 'users', roles: ['ADMIN', 'USER'] },
       { href: '/admin/exames', label: 'Catálogo de Exames', icon: 'flask', roles: ['ADMIN', 'USER'] },
       { href: '/admin/orders', label: 'Ordens de Serviço', icon: 'clipboard', roles: ['ADMIN', 'USER'] },
+      { href: '/admin/patologia', label: 'Solicitações de Patologia', icon: 'microscope', roles: ['ADMIN', 'USER'] },
       { href: '/admin/orcamentos', label: 'Orçamentos', icon: 'receipt', roles: ['ADMIN', 'USER'] },
       { href: '/admin/resultados', label: 'Resultados', icon: 'file', roles: ['ADMIN', 'USER'] },
       { href: '/admin/liberacao', label: 'Liberação de Exames', icon: 'check-circle', roles: ['ADMIN', 'USER'] },
@@ -97,9 +100,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const isAdmin = role === 'ADMIN'
   const q = norm(query.trim())
   const dark = mode === 'dark'
+  const homeHref = role === 'DOCTOR' ? '/admin/consultas' : '/admin/inicio'
 
   const isActive = (href: string) =>
-    href === '/admin' ? pathname === '/admin' : pathname.startsWith(href)
+    href === '/admin' || href === '/admin/inicio' ? pathname === href : pathname.startsWith(href)
 
   const visibleSections = SECTIONS.map((section) => ({
     ...section,
@@ -111,8 +115,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const initial = (userEmail[0] || 'L').toUpperCase()
 
   const brand = (
-    <div className="flex items-center gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-green-500 to-green-700 text-lg font-extrabold text-white shadow-md">
+    <Link href={homeHref} className="flex items-center gap-3" aria-label="Ir para o início">
+      <div className="nova-logo flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-green-500 to-green-700 text-lg font-extrabold text-white shadow-md">
         L
       </div>
       <div>
@@ -121,7 +125,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           Gestão Médica e Laboratorial
         </p>
       </div>
-    </div>
+    </Link>
   )
 
   const searchBox = (
@@ -146,7 +150,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   )
 
   return (
-    <div className="aurora min-h-screen font-sans lg:flex">
+    <div className="nova min-h-screen font-sans lg:flex">
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 print:hidden lg:hidden">
         {brand}
         <button
@@ -161,14 +165,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-black/40 print:hidden lg:hidden"
+          className="nova-overlay fixed inset-0 z-40 bg-black/40 print:hidden lg:hidden"
           onClick={() => setOpen(false)}
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 transform flex-col justify-between border-r border-neutral-200 bg-white transition-transform duration-200 print:hidden lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:w-64 lg:shrink-0 lg:translate-x-0 ${
+        className={`nova-aside fixed inset-y-0 left-0 z-50 flex w-72 transform flex-col justify-between border-r border-neutral-200 bg-white transition-transform duration-300 print:hidden lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:w-64 lg:shrink-0 lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -211,7 +215,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       <Link
                         key={item.href}
                         href={item.href}
-                        className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
+                        className={`nova-nav group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${
                           active
                             ? 'bg-green-50 font-semibold text-green-800'
                             : 'font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'
@@ -221,7 +225,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                           <span className="absolute bottom-2 left-0 top-2 w-1 rounded-r-full bg-green-600" />
                         )}
                         <span
-                          className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
+                          className={`nova-nav-icon flex h-8 w-8 items-center justify-center rounded-lg ${
                             active
                               ? 'bg-white text-green-700 shadow-sm'
                               : 'bg-neutral-100 text-neutral-500 group-hover:bg-white group-hover:text-neutral-800'
@@ -244,18 +248,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             type="button"
             onClick={toggle}
             aria-label="Alternar entre modo claro e escuro"
-            className="flex w-full items-center justify-between rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
+            className="flex w-full items-center justify-between rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
           >
             <span className="flex items-center gap-2">
               <Icon name={dark ? 'moon' : 'sun'} className="h-4 w-4" />
               {dark ? 'Modo escuro' : 'Modo claro'}
             </span>
             <span
-              className="relative h-5 w-9 rounded-full transition-colors"
-              style={{ background: dark ? 'linear-gradient(135deg, #10b981, #06b6d4)' : 'rgba(148, 163, 184, 0.5)' }}
+              className="relative h-5 w-9 rounded-full transition-colors duration-300"
+              style={{
+                background: dark ? 'linear-gradient(135deg, #6d5dfc, #8b5cf6)' : 'rgba(148, 163, 184, 0.5)',
+              }}
             >
               <span
-                className="absolute top-0.5 h-4 w-4 rounded-full shadow transition-all"
+                className="absolute top-0.5 h-4 w-4 rounded-full shadow transition-all duration-300"
                 style={{ backgroundColor: '#ffffff', left: dark ? '18px' : '2px' }}
               />
             </span>
@@ -280,6 +286,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
 
           <LogoutButton />
+          <Signature />
         </div>
       </aside>
 

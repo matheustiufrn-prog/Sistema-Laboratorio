@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import Icon from '@/components/Icon'
+import Signature from '@/components/Signature'
 import { useUiMode } from '@/lib/useUiMode'
 
 function MailIcon() {
@@ -31,31 +33,11 @@ function EyeIcon({ off }: { off: boolean }) {
   )
 }
 
-function ArrowIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 12h14" />
-      <path d="m13 6 6 6-6 6" />
-    </svg>
-  )
-}
-
-function SunIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-    </svg>
-  )
-}
-
-function MoonIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />
-    </svg>
-  )
-}
+const HIGHLIGHTS = [
+  'Pacientes, ordens de serviço e orçamentos',
+  'Laudos de exames, patologia e citologia em PDF',
+  'Financeiro, relatórios e portal do paciente',
+]
 
 export default function LoginPage() {
   const { mode, toggle } = useUiMode()
@@ -93,14 +75,7 @@ export default function LoginPage() {
       localStorage.setItem('user_role', data.user.role)
       localStorage.setItem('user_email', data.user.email)
 
-      const destination =
-        data.user.role === 'ADMIN'
-          ? '/admin'
-          : data.user.role === 'DOCTOR'
-            ? '/admin/consultas'
-            : '/admin/pacientes'
-
-      window.location.assign(destination)
+      window.location.assign(data.user.role === 'DOCTOR' ? '/admin/consultas' : '/admin/inicio')
     } catch {
       setError('Não foi possível conectar ao servidor. Verifique a conexão e tente de novo.')
       setLoading(false)
@@ -108,104 +83,136 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="aurora flex min-h-screen items-center justify-center px-4 py-10">
-      <button
-        type="button"
-        onClick={toggle}
-        className="absolute right-4 top-4 flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 shadow-sm transition hover:bg-neutral-50 sm:right-6 sm:top-6"
-        aria-label="Alternar entre modo claro e escuro"
-      >
-        {mode === 'dark' ? <SunIcon /> : <MoonIcon />}
-        {mode === 'dark' ? 'Modo claro' : 'Modo escuro'}
-      </button>
+    <div className="nova nova-login min-h-screen lg:grid lg:grid-cols-2">
+      <aside className="nova-login-hero relative hidden overflow-hidden p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div className="relative z-10 flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/20 text-xl font-extrabold backdrop-blur">
+            L
+          </div>
+          <div>
+            <p className="text-lg font-extrabold tracking-wide">LABORATE</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">Gestão médica e laboratorial</p>
+          </div>
+        </div>
 
-      <div className="relative w-full max-w-md">
-        <div className="pointer-events-none absolute -inset-3 rounded-[2rem] bg-gradient-to-r from-green-500/25 via-cyan-400/20 to-violet-500/25 blur-2xl" />
+        <div className="relative z-10 space-y-6">
+          <h2 className="max-w-md text-4xl font-extrabold leading-tight">Tudo o que o seu laboratório precisa, em um só lugar.</h2>
+          <ul className="space-y-3">
+            {HIGHLIGHTS.map((text, i) => (
+              <li key={text} className="nova-rise flex items-center gap-3 text-white/90" style={{ ['--i' as string]: i + 2 } as React.CSSProperties}>
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20">
+                  <Icon name="check-circle" className="h-4 w-4" />
+                </span>
+                {text}
+              </li>
+            ))}
+          </ul>
+        </div>
 
-        <div className="relative rounded-3xl border border-neutral-200 bg-white p-8 shadow-lg sm:p-10">
-          <div className="mb-8 flex flex-col items-center text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-green-500 to-green-700 text-2xl font-extrabold text-white shadow-lg">
+        <p className="relative z-10 text-xs text-white/70">
+          Criado por <span className="font-bold text-white">Matheus Costa</span>
+        </p>
+      </aside>
+
+      <main className="relative flex min-h-screen items-center justify-center px-4 py-10">
+        <button
+          type="button"
+          onClick={toggle}
+          className="absolute right-4 top-4 flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 shadow-sm hover:bg-neutral-50 sm:right-6 sm:top-6"
+          aria-label="Alternar entre modo claro e escuro"
+        >
+          <Icon name={mode === 'dark' ? 'sun' : 'moon'} className="h-4 w-4" />
+          {mode === 'dark' ? 'Modo claro' : 'Modo escuro'}
+        </button>
+
+        <div className="nova-rise w-full max-w-md" style={{ ['--i' as string]: 0 } as React.CSSProperties}>
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <div className="nova-logo flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-green-500 to-green-700 text-xl font-extrabold text-white shadow-md">
               L
             </div>
-            <h1 className="mt-4 text-2xl font-extrabold tracking-wide text-neutral-900">LABORATE</h1>
-            <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-green-700">
-              Gestão médica e laboratorial
-            </p>
+            <div>
+              <p className="text-lg font-extrabold tracking-wide text-neutral-900">LABORATE</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-green-700">Gestão médica e laboratorial</p>
+            </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-            <div>
-              <label htmlFor="email" className="mb-1.5 block text-xs font-semibold text-neutral-600">
-                E-mail
-              </label>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400">
-                  <MailIcon />
-                </span>
-                <input
-                  id="email"
-                  type="email"
-                  required
-                  autoComplete="username"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="seu@email.com"
-                  className="w-full rounded-xl border border-neutral-300 bg-white py-3 pl-10 pr-3 text-sm text-black outline-none transition placeholder:text-neutral-400 focus:border-green-600 focus:ring-4 focus:ring-green-100"
-                />
-              </div>
-            </div>
+          <div className="rounded-3xl border border-neutral-200 bg-white p-8 shadow-lg sm:p-10">
+            <h1 className="text-2xl font-extrabold text-neutral-900">Bem-vindo de volta</h1>
+            <p className="mt-1 text-sm text-neutral-500">Entre com a sua conta para continuar.</p>
 
-            <div>
-              <label htmlFor="password" className="mb-1.5 block text-xs font-semibold text-neutral-600">
-                Senha
-              </label>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400">
-                  <LockIcon />
-                </span>
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-xl border border-neutral-300 bg-white py-3 pl-10 pr-11 text-sm text-black outline-none transition placeholder:text-neutral-400 focus:border-green-600 focus:ring-4 focus:ring-green-100"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-neutral-400 transition hover:text-neutral-700"
-                  aria-label={showPassword ? 'Ocultar a senha' : 'Mostrar a senha'}
-                >
-                  <EyeIcon off={showPassword} />
-                </button>
+            <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
+              <div>
+                <label htmlFor="email" className="mb-1.5 block text-xs font-semibold text-neutral-600">
+                  E-mail
+                </label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400">
+                    <MailIcon />
+                  </span>
+                  <input
+                    id="email"
+                    type="email"
+                    required
+                    autoComplete="username"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="seu@email.com"
+                    className="w-full rounded-xl border border-neutral-300 bg-white py-3 pl-10 pr-3 text-sm text-black outline-none placeholder:text-neutral-400 focus:border-green-600 focus:ring-4 focus:ring-green-100"
+                  />
+                </div>
               </div>
-            </div>
 
-            {error && (
-              <div
-                role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700"
+              <div>
+                <label htmlFor="password" className="mb-1.5 block text-xs font-semibold text-neutral-600">
+                  Senha
+                </label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400">
+                    <LockIcon />
+                  </span>
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full rounded-xl border border-neutral-300 bg-white py-3 pl-10 pr-11 text-sm text-black outline-none placeholder:text-neutral-400 focus:border-green-600 focus:ring-4 focus:ring-green-100"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-neutral-400 hover:text-neutral-700"
+                    aria-label={showPassword ? 'Ocultar a senha' : 'Mostrar a senha'}
+                  >
+                    <EyeIcon off={showPassword} />
+                  </button>
+                </div>
+              </div>
+
+              {error && (
+                <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700">
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 py-3 text-sm font-bold tracking-wide text-white disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {error}
-              </div>
-            )}
+                {loading ? 'Entrando...' : 'Entrar no sistema'}
+                {!loading && <Icon name="arrow-right" className="h-4 w-4" />}
+              </button>
+            </form>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 py-3 text-sm font-bold tracking-wide text-white transition disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? 'Entrando...' : 'Entrar no sistema'}
-              {!loading && <ArrowIcon />}
-            </button>
-          </form>
+            <p className="mt-8 text-center text-xs text-neutral-500">Acesso restrito a colaboradores autorizados</p>
+          </div>
 
-          <p className="mt-8 text-center text-xs text-neutral-500">Acesso restrito a colaboradores autorizados</p>
+          <Signature className="mt-6 lg:hidden" />
         </div>
-      </div>
+      </main>
     </div>
   )
 }

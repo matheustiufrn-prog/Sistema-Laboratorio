@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import LiberacaoTabs from '@/components/LiberacaoTabs'
 import {
   PANELS,
   boundsFromText,
@@ -376,6 +377,8 @@ export default function LiberacaoPage() {
           Preencha um ou mais exames e gere um único laudo em PDF, com o profissional responsável.
         </p>
       </div>
+
+      <LiberacaoTabs />
 
       {message && (
         <div className="space-y-2 rounded-xl bg-green-100 p-4 text-sm font-bold text-green-800">
