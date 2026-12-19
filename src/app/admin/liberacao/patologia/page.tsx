@@ -273,13 +273,23 @@ export default function LiberacaoPatologiaPage() {
                       {r.status === 'RECEBIDO' && r.receivedAt ? `Recebida em ${fmtDate(r.receivedAt)}` : 'Amostra ainda não recebida'}
                     </td>
                     <td className="p-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => choose(r.id)}
-                        className="rounded bg-green-600 px-3 py-1 text-xs font-bold text-white hover:bg-green-700"
-                      >
-                        Preencher laudo
-                      </button>
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <a
+                          href={`/api/pathology/${r.id}/pdf?type=request&inline=1`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded bg-neutral-100 px-3 py-1 text-xs font-bold text-neutral-800 hover:bg-neutral-200"
+                        >
+                          PDF da solicitação
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => choose(r.id)}
+                          className="rounded bg-green-600 px-3 py-1 text-xs font-bold text-white hover:bg-green-700"
+                        >
+                          Preencher laudo
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -300,13 +310,23 @@ export default function LiberacaoPatologiaPage() {
                 {selected.patient.fullName} · solicitante {selected.requesterName} · {URGENCY_LABEL[selected.urgency] ?? selected.urgency}
               </p>
             </div>
-            <button
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={`/api/pathology/${selected.id}/pdf?type=request&inline=1`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-lg border border-green-600 bg-white px-3 py-1.5 text-xs font-bold text-green-700 hover:bg-green-50"
+              >
+                PDF da solicitação
+              </a>
+              <button
               type="button"
               onClick={() => setSelectedId('')}
               className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
             >
               Fechar
             </button>
+            </div>
           </div>
 
           <div className="space-y-2 rounded-lg bg-green-50 p-4 text-sm text-neutral-800">

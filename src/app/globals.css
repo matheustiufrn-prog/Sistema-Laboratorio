@@ -1202,3 +1202,51 @@ html[data-mode="dark"] .nova ::-webkit-scrollbar-thumb { background: rgba(150, 1
   .nova .text-amber-700,
   html[data-mode="dark"] .nova .text-amber-700 { color: #b45309 !important; }
 }
+
+/* ===== Modo leve: tira os efeitos que pesam no navegador ===== */
+/* Sem desfoque de fundo, sem animações contínuas, sem camadas fixas de fundo. */
+html body *,
+html body *::before,
+html body *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  will-change: auto !important;
+  background-attachment: scroll !important;
+}
+
+html body .nova::before,
+html body .nova::after,
+html body .aurora::before,
+html body .aurora::after,
+html body .glass-theme::before,
+html body .glass-theme::after {
+  display: none !important;
+  animation: none !important;
+}
+
+html body .nova-page,
+html body .nova-rise,
+html body .nova .home-card,
+html body .nova-overlay,
+html body .aurora main > * {
+  animation: none !important;
+}
+
+/* fundo estático e leve no lugar das camadas animadas */
+html body .nova {
+  background-image:
+    radial-gradient(60rem 40rem at 8% -6%, rgba(109, 93, 252, 0.1), transparent 60%),
+    radial-gradient(50rem 36rem at 96% -4%, rgba(217, 70, 239, 0.07), transparent 60%) !important;
+  background-repeat: no-repeat !important;
+}
+html[data-mode="dark"] body .nova {
+  background-image:
+    radial-gradient(60rem 40rem at 8% -6%, rgba(109, 93, 252, 0.22), transparent 60%),
+    radial-gradient(50rem 36rem at 96% -4%, rgba(217, 70, 239, 0.12), transparent 60%) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body *,
+  html body *::before,
+  html body *::after { transition-duration: 0.01ms !important; }
+}

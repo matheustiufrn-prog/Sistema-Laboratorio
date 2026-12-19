@@ -231,13 +231,13 @@ export default function PatologiaPage() {
                 rel="noopener noreferrer"
                 className="rounded-lg bg-green-600 px-4 py-2 text-xs font-bold text-white hover:bg-green-700"
               >
-                Abrir requisição (PDF)
+                Abrir PDF da solicitação
               </a>
               <a
                 href={`/api/pathology/${lastCreated.id}/pdf?type=request`}
                 className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-green-800 hover:bg-green-50"
               >
-                Baixar requisição
+                Baixar PDF da solicitação
               </a>
             </div>
           )}
@@ -440,7 +440,7 @@ export default function PatologiaPage() {
                             rel="noopener noreferrer"
                             className="rounded bg-neutral-100 px-3 py-1 text-xs font-bold text-neutral-800 hover:bg-neutral-200"
                           >
-                            Requisição
+                            PDF da solicitação
                           </a>
                           {r.status === 'SOLICITADO' && (
                             <button

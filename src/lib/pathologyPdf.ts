@@ -107,7 +107,7 @@ const who = (p: { name: string; specialty?: string | null; registration?: string
 
 async function render(mode: 'request' | 'report', input: PathologyPdfBase, report?: PathologyReportPdfInput) {
   const info = kindInfo(input.kind)
-  const title = mode === 'report' ? info?.reportTitle ?? 'LAUDO' : 'REQUISIÇÃO DE EXAME'
+  const title = mode === 'report' ? info?.reportTitle ?? 'LAUDO' : 'SOLICITAÇÃO DE EXAME'
 
   const pdf = await PDFDocument.create()
   pdf.setTitle(oneLine(`${title} - ${input.patient.fullName} - ${input.protocol}`))

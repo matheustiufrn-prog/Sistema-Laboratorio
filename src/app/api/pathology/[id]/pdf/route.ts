@@ -72,7 +72,7 @@ export async function GET(request: Request, { params }: Ctx) {
       details: (row.details ?? {}) as Record<string, unknown>,
     })
 
-    return pdfResponse(bytes, `requisicao-${protocol}.pdf`, inline)
+    return pdfResponse(bytes, `solicitacao-${protocol}.pdf`, inline)
   } catch (error) {
     console.error('ERRO AO GERAR PDF DE PATOLOGIA:', error)
     return NextResponse.json({ error: 'Erro ao gerar o PDF.' }, { status: 500 })
